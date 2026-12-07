@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Login – MyoAssist{% endblock %}
+
+{% block content %}
+<div style="max-width:440px; margin:2rem auto;">
+  <div class="card">
+    <span class="badge badge-blue" style="margin-bottom:0.65rem;">Welcome Back</span>
+    <h2 style="margin-bottom:0.35rem;">Sign In to MyoAssist</h2>
+    <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:1.5rem;">
+      Access your personalized dashboard, saved exercises, and discomfort progress history.
+    </p>
+
+    <div id="loginError" class="alert alert-danger" style="display:none;"></div>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <input class="form-control" type="email" id="email" required placeholder="you@example.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input class="form-control" type="password" id="password" required placeholder="Enter your password" />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%; margin-top:0.5rem;">Sign In</button>
+    </form>
+
+    <p style="text-align:center; font-size:0.88rem; color:var(--text-muted); margin-top:1.25rem;">
+      Don't have an account? <a href="{{ url_for('register_page') }}" style="color:var(--blue-dark); font-weight:600;">Create one</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errBox = document.getElementById('loginError');
+  errBox.style.display = 'none';
+
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    errBox.textContent = data.error || 'Login failed.';
+    errBox.style.display = 'block';
+    return;
+  }
+  showToast('Welcome back!', 'success');
+  const nextUrl = new URLSearchParams(window.location.search).get('next') || '/progress';
+  setTimeout(() => { window.location.href = nextUrl; }, 400);
+});
+</script>
+{% endblock %}

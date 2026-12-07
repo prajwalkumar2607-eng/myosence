@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block title %}My Progress – MyoAssist{% endblock %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="section-header" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem;">
+  <div>
+    <span class="badge badge-teal" style="margin-bottom:0.45rem;">Module 4 · Personal Dashboard</span>
+    <h1>Welcome back, {{ user.name }}</h1>
+    <p>Track your muscle assessments, saved stretches, completed sessions, and self-reported discomfort trends.</p>
+  </div>
+  <div style="display:flex; gap:0.65rem;">
+    <a href="{{ url_for('assessment_page') }}" class="btn btn-primary btn-sm">+ New Assessment</a>
+    <a href="{{ url_for('exercises_page') }}" class="btn btn-outline btn-sm">Explore Exercises</a>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="grid-4" style="margin-bottom:1.5rem;">
+  <div class="kpi-card kpi-blue">
+    <div style="font-size:0.82rem; color:var(--text-muted); font-weight:600;">Total Assessments</div>
+    <div id="kpiAssessments" class="kpi-value">0</div>
+  </div>
+  <div class="kpi-card kpi-teal">
+    <div style="font-size:0.82rem; color:var(--text-muted); font-weight:600;">Completed Exercises</div>
+    <div id="kpiCompleted" class="kpi-value">0</div>
+  </div>
+  <div class="kpi-card kpi-amber">
+    <div style="font-size:0.82rem; color:var(--text-muted); font-weight:600;">Saved Exercises</div>
+    <div id="kpiSaved" class="kpi-value">0</div>
+  </div>
+  <div class="kpi-card kpi-coral">
+    <div style="font-size:0.82rem; color:var(--text-muted); font-weight:600;">Latest Pain Intensity</div>
+    <div id="kpiLatestPain" class="kpi-value">—</div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="grid-2" style="margin-bottom:1.5rem;">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.5rem;">
+      <h3>User-Reported Discomfort Trend</h3>
+      <select id="rangeFilter" class="form-control" style="width:auto; padding:0.35rem 0.7rem; font-size:0.82rem;" onchange="loadProgressChart()">
+        <option value="daily">Daily (14 days)</option>
+        <option value="weekly">Weekly (60 days)</option>
+        <option value="monthly">Monthly (1 year)</option>
+      </select>
+    </div>
+    <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:0.85rem;">
+      Note: User-reported discomfort tracking only—not proof of medical recovery.
+    </p>
+    <canvas id="painChart" height="170"></canvas>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:0.35rem;">Weekly Exercise Activity</h3>
+    <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:0.85rem;">
+      Completed stretching sessions over the past 7 days.
+    </p>
+    <canvas id="weeklyChart" height="170"></canvas>
+  </div>
+</div>
+
+<!-- Log Discomfort + Latest Assessment -->
+<div class="grid-2" style="margin-bottom:1.5rem;">
+  <div class="card">
+    <h3 style="margin-bottom:0.85rem;">Record Today's Discomfort Level</h3>
+    <form id="progressForm">
+      <div class="grid-2" style="gap:0.85rem;">
+        <div class="form-group">
+          <label class="form-label" for="progArea">Body Area</label>
+          <select class="form-control" id="progArea" required>
+            {% for grp in ["Neck", "Shoulders", "Upper back", "Lower back", "Chest", "Arms", "Elbows", "Wrists", "Abdomen", "Hips", "Thighs", "Knees", "Calves", "Ankles"] %}
+            <option value="{{ grp }}">{{ grp }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="progLevel">Discomfort Level (1–10)</label>
+          <input class="form-control" type="number" id="progLevel" min="1" max="10" value="4" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="progNotes">Notes (optional)</label>
+        <input class="form-control" type="text" id="progNotes" placeholder="e.g. Felt looser after desk breaks" />
+      </div>
+      <button type="submit" class="btn btn-teal btn-sm">Log Discomfort Entry</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:0.85rem;">Latest Muscle Assessment</h3>
+    <div id="latestAssessmentBox" style="color:var(--text-muted); font-size:0.9rem;">Loading...</div>
+  </div>
+</div>
+
+<!-- History Lists -->
+<div class="grid-3">
+  <div class="card">
+    <h3 style="margin-bottom:0.85rem;">Assessment History</h3>
+    <div id="assessmentHistoryList" style="display:flex; flex-direction:column; gap:0.65rem; font-size:0.86rem;"></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:0.85rem;">Saved Exercises</h3>
+    <div id="savedExercisesList" style="display:flex; flex-direction:column; gap:0.65rem; font-size:0.86rem;"></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:0.85rem;">Completed Exercises</h3>
+    <div id="completedHistoryList" style="display:flex; flex-direction:column; gap:0.65rem; font-size:0.86rem;"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let painChartInstance = null;
+let weeklyChartInstance = null;
+
+async function loadDashboard() {
+  const res = await fetch('/api/dashboard');
+  if (!res.ok) return;
+  const data = await res.json();
+
+  document.getElementById('kpiAssessments').textContent = data.stats.assessments_count;
+  document.getElementById('kpiCompleted').textContent = data.stats.completed_count;
+  document.getElementById('kpiSaved').textContent = data.stats.saved_count;
+
+  const latestBox = document.getElementById('latestAssessmentBox');
+  if (data.latest_assessment) {
+    const la = data.latest_assessment;
+    document.getElementById('kpiLatestPain').textContent = `${la.pain_intensity}/10`;
+    latestBox.innerHTML = `
+      <div style="margin-bottom:0.4rem;"><strong>Areas:</strong> ${escapeHtml(la.affected_areas.join(', '))}</div>
+      <div style="margin-bottom:0.4rem;"><strong>Symptom:</strong> ${escapeHtml(la.symptom_type)} (${escapeHtml(la.pain_duration)})</div>
+      <div style="margin-bottom:0.75rem;"><strong>Guidance:</strong> ${escapeHtml(la.professional_advice)}</div>
+      <a href="/results" class="btn btn-outline btn-sm">View Full Report</a>
+    `;
+  } else {
+    latestBox.innerHTML = 'No assessments yet. <a href="/assessment" style="color:var(--blue-dark); font-weight:600;">Start your first assessment</a>.';
+  }
+
+  // Weekly Bar Chart
+  const ctxW = document.getElementById('weeklyChart').getContext('2d');
+  if (weeklyChartInstance) weeklyChartInstance.destroy();
+  weeklyChartInstance = new Chart(ctxW, {
+    type: 'bar',
+    data: {
+      labels: data.weekly_activity.map(d => d.day),
+      datasets: [{
+        label: 'Completed Exercises',
+        data: data.weekly_activity.map(d => d.count),
+        backgroundColor: '#0ea5e9',
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+    }
+  });
+}
+
+async function loadProgressChart() {
+  const range = document.getElementById('rangeFilter').value;
+  const res = await fetch(`/api/progress?range=${range}`);
+  if (!res.ok) return;
+  const data = await res.json();
+  const entries = data.progress || [];
+
+  const ctxP = document.getElementById('painChart').getContext('2d');
+  if (painChartInstance) painChartInstance.destroy();
+  painChartInstance = new Chart(ctxP, {
+    type: 'line',
+    data: {
+      labels: entries.map(e => `${e.recorded_at.slice(0, 10)} (${e.affected_area})`),
+      datasets: [{
+        label: 'Discomfort Level (1–10)',
+        data: entries.map(e => e.pain_level),
+        borderColor: '#0d9488',
+        backgroundColor: 'rgba(13, 148, 136, 0.12)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: { y: { min: 0, max: 10 } }
+    }
+  });
+}
+
+async function loadLists() {
+  const [aRes, sRes, cRes] = await Promise.all([
+    fetch('/api/assessments'),
+    fetch('/api/exercises/saved'),
+    fetch('/api/exercises/history')
+  ]);
+
+  const aData = await aRes.json();
+  const aList = document.getElementById('assessmentHistoryList');
+  aList.innerHTML = (aData.assessments || []).slice(0, 6).map(a => `
+    <div style="padding:0.65rem; border-radius:10px; background:var(--bg-page);">
+      <div style="font-weight:600;">${escapeHtml(a.affected_area)} (${a.pain_intensity}/10)</div>
+      <div style="color:var(--text-muted); font-size:0.78rem;">${escapeHtml(a.symptom_type)} · ${escapeHtml(a.created_at.slice(0, 16))}</div>
+    </div>
+  `).join('') || '<div style="color:var(--text-muted);">No assessments recorded yet.</div>';
+
+  const sData = await sRes.json();
+  const sList = document.getElementById('savedExercisesList');
+  sList.innerHTML = (sData.saved_exercises || []).map(e => `
+    <div style="padding:0.65rem; border-radius:10px; background:var(--bg-page); display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-weight:600;">${escapeHtml(e.exercise_name)}</div>
+        <div style="color:var(--text-muted); font-size:0.78rem;">${escapeHtml(e.muscle_group)}</div>
+      </div>
+      <a href="/exercises" class="btn btn-outline btn-sm">Open</a>
+    </div>
+  `).join('') || '<div style="color:var(--text-muted);">No saved exercises yet.</div>';
+
+  const cData = await cRes.json();
+  const cList = document.getElementById('completedHistoryList');
+  cList.innerHTML = (cData.history || []).slice(0, 6).map(h => `
+    <div style="padding:0.65rem; border-radius:10px; background:var(--bg-soft-teal);">
+      <div style="font-weight:600;">${escapeHtml(h.exercise_name)}</div>
+      <div style="color:var(--text-muted); font-size:0.78rem;">${escapeHtml(h.muscle_group)} · ${escapeHtml(h.completed_at.slice(0, 16))}</div>
+    </div>
+  `).join('') || '<div style="color:var(--text-muted);">No completed exercises yet.</div>';
+}
+
+document.getElementById('progressForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const res = await fetch('/api/progress', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      affected_area: document.getElementById('progArea').value,
+      pain_level: parseInt(document.getElementById('progLevel').value, 10),
+      notes: document.getElementById('progNotes').value.trim()
+    })
+  });
+  if (res.ok) {
+    document.getElementById('progNotes').value = '';
+    showToast('Discomfort entry saved!', 'success');
+    loadProgressChart();
+    loadDashboard();
+  } else {
+    const d = await res.json();
+    showToast(d.error || 'Could not save entry.', 'error');
+  }
+});
+
+loadDashboard();
+loadProgressChart();
+loadLists();
+</script>
+{% endblock %}

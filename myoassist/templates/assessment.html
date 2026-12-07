@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+{% block title %}Muscle Assessment – MyoAssist{% endblock %}
+
+{% block content %}
+<div class="section-header">
+  <span class="badge badge-blue" style="margin-bottom:0.45rem;">Module 1 · Interactive Screening</span>
+  <h1>Muscle Pain Assessment</h1>
+  <p>Select one or more affected regions on the anatomical diagram, then complete the symptom questionnaire.</p>
+</div>
+
+<div class="assessment-grid">
+  <!-- Left: Interactive Body Diagram -->
+  <div class="card body-diagram-box">
+    <div class="view-toggle">
+      <button type="button" id="btnFront" class="active" onclick="switchView('front')">Front View</button>
+      <button type="button" id="btnBack" onclick="switchView('back')">Back View</button>
+    </div>
+
+    <!-- Front Anatomical SVG -->
+    <div id="frontView" class="muscle-svg-wrap">
+      <svg viewBox="0 0 260 520" xmlns="http://www.w3.org/2000/svg" aria-label="Front human body muscle diagram">
+        <!-- Head (non-selectable reference) -->
+        <ellipse cx="130" cy="40" rx="22" ry="28" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/>
+        <!-- Neck -->
+        <rect class="body-region" data-region="Neck" x="117" y="67" width="26" height="22" rx="6"/>
+        <!-- Shoulders -->
+        <path class="body-region" data-region="Shoulders" d="M72 95 Q100 84 117 89 L117 115 L72 115 Z"/>
+        <path class="body-region" data-region="Shoulders" d="M188 95 Q160 84 143 89 L143 115 L188 115 Z"/>
+        <!-- Chest -->
+        <path class="body-region" data-region="Chest" d="M90 100 L170 100 L166 155 L94 155 Z"/>
+        <!-- Abdomen -->
+        <path class="body-region" data-region="Abdomen" d="M94 157 L166 157 L162 225 L98 225 Z"/>
+        <!-- Hips -->
+        <path class="body-region" data-region="Hips" d="M94 227 L166 227 L174 265 L86 265 Z"/>
+        <!-- Arms (Upper/Forearm) -->
+        <rect class="body-region" data-region="Arms" x="56" y="116" width="22" height="60" rx="8"/>
+        <rect class="body-region" data-region="Arms" x="182" y="116" width="22" height="60" rx="8"/>
+        <!-- Elbows -->
+        <circle class="body-region" data-region="Elbows" cx="66" cy="186" r="11"/>
+        <circle class="body-region" data-region="Elbows" cx="194" cy="186" r="11"/>
+        <!-- Forearms (also Arms) -->
+        <rect class="body-region" data-region="Arms" x="54" y="198" width="20" height="44" rx="7"/>
+        <rect class="body-region" data-region="Arms" x="186" y="198" width="20" height="44" rx="7"/>
+        <!-- Wrists -->
+        <rect class="body-region" data-region="Wrists" x="52" y="244" width="20" height="16" rx="5"/>
+        <rect class="body-region" data-region="Wrists" x="188" y="244" width="20" height="16" rx="5"/>
+        <!-- Thighs -->
+        <path class="body-region" data-region="Thighs" d="M88 268 L126 268 L122 365 L92 365 Z"/>
+        <path class="body-region" data-region="Thighs" d="M134 268 L172 268 L168 365 L138 365 Z"/>
+        <!-- Knees -->
+        <ellipse class="body-region" data-region="Knees" cx="107" cy="378" rx="15" ry="12"/>
+        <ellipse class="body-region" data-region="Knees" cx="153" cy="378" rx="15" ry="12"/>
+        <!-- Calves (Lower leg front/side) -->
+        <path class="body-region" data-region="Calves" d="M93 392 L121 392 L117 466 L96 466 Z"/>
+        <path class="body-region" data-region="Calves" d="M139 392 L167 392 L164 466 L143 466 Z"/>
+        <!-- Ankles -->
+        <rect class="body-region" data-region="Ankles" x="95" y="468" width="22" height="16" rx="5"/>
+        <rect class="body-region" data-region="Ankles" x="143" y="468" width="22" height="16" rx="5"/>
+      </svg>
+    </div>
+
+    <!-- Back Anatomical SVG -->
+    <div id="backView" class="muscle-svg-wrap" style="display:none;">
+      <svg viewBox="0 0 260 520" xmlns="http://www.w3.org/2000/svg" aria-label="Back human body muscle diagram">
+        <ellipse cx="130" cy="40" rx="22" ry="28" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.2"/>
+        <!-- Neck -->
+        <rect class="body-region" data-region="Neck" x="117" y="67" width="26" height="22" rx="6"/>
+        <!-- Shoulders -->
+        <path class="body-region" data-region="Shoulders" d="M72 95 Q100 84 117 89 L117 115 L72 115 Z"/>
+        <path class="body-region" data-region="Shoulders" d="M188 95 Q160 84 143 89 L143 115 L188 115 Z"/>
+        <!-- Upper back -->
+        <path class="body-region" data-region="Upper back" d="M90 100 L170 100 L166 170 L94 170 Z"/>
+        <!-- Lower back -->
+        <path class="body-region" data-region="Lower back" d="M94 172 L166 172 L164 226 L96 226 Z"/>
+        <!-- Hips / Glutes -->
+        <path class="body-region" data-region="Hips" d="M92 228 L168 228 L174 268 L86 268 Z"/>
+        <!-- Arms -->
+        <rect class="body-region" data-region="Arms" x="56" y="116" width="22" height="60" rx="8"/>
+        <rect class="body-region" data-region="Arms" x="182" y="116" width="22" height="60" rx="8"/>
+        <!-- Elbows -->
+        <circle class="body-region" data-region="Elbows" cx="66" cy="186" r="11"/>
+        <circle class="body-region" data-region="Elbows" cx="194" cy="186" r="11"/>
+        <!-- Forearms -->
+        <rect class="body-region" data-region="Arms" x="54" y="198" width="20" height="44" rx="7"/>
+        <rect class="body-region" data-region="Arms" x="186" y="198" width="20" height="44" rx="7"/>
+        <!-- Wrists -->
+        <rect class="body-region" data-region="Wrists" x="52" y="244" width="20" height="16" rx="5"/>
+        <rect class="body-region" data-region="Wrists" x="188" y="244" width="20" height="16" rx="5"/>
+        <!-- Thighs (Hamstrings) -->
+        <path class="body-region" data-region="Thighs" d="M88 270 L126 270 L122 365 L92 365 Z"/>
+        <path class="body-region" data-region="Thighs" d="M134 270 L172 270 L168 365 L138 365 Z"/>
+        <!-- Knees (back of knee) -->
+        <ellipse class="body-region" data-region="Knees" cx="107" cy="378" rx="15" ry="12"/>
+        <ellipse class="body-region" data-region="Knees" cx="153" cy="378" rx="15" ry="12"/>
+        <!-- Calves -->
+        <path class="body-region" data-region="Calves" d="M91 392 L123 392 L117 466 L96 466 Z"/>
+        <path class="body-region" data-region="Calves" d="M137 392 L169 392 L164 466 L143 466 Z"/>
+        <!-- Ankles -->
+        <rect class="body-region" data-region="Ankles" x="95" y="468" width="22" height="16" rx="5"/>
+        <rect class="body-region" data-region="Ankles" x="143" y="468" width="22" height="16" rx="5"/>
+      </svg>
+    </div>
+
+    <div style="font-size:0.82rem; color:var(--text-muted); margin-top:0.5rem;">
+      Hover or click any muscle region to select/deselect (multiple allowed).
+    </div>
+
+    <div id="selectedChips" class="selected-chips"></div>
+  </div>
+
+  <!-- Right: Muscle Pain Questionnaire -->
+  <div class="card">
+    <h3 style="margin-bottom:1rem;">Muscle Pain Questionnaire</h3>
+    <div id="assessmentError" class="alert alert-danger" style="display:none;"></div>
+
+    <form id="assessmentForm">
+      <!-- Q1: Affected body area -->
+      <div class="form-group">
+        <label class="form-label">1. Which body area is affected?</label>
+        <div id="regionSummaryText" class="form-control" style="background:var(--bg-page); min-height:42px; display:flex; align-items:center;">
+          Click region(s) on the body diagram...
+        </div>
+      </div>
+
+      <!-- Q2: Pain intensity -->
+      <div class="form-group">
+        <label class="form-label" for="painIntensity">
+          2. What is the pain intensity? (<strong id="intensityDisplay" style="color:var(--blue-dark);">4 / 10</strong>)
+        </label>
+        <input type="range" id="painIntensity" min="1" max="10" value="4" style="width:100%; accent-color:var(--blue);" />
+        <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:var(--text-muted);">
+          <span>1 (Mild)</span><span>5 (Moderate)</span><span>10 (Severe)</span>
+        </div>
+      </div>
+
+      <!-- Q3: Duration -->
+      <div class="form-group">
+        <label class="form-label" for="painDuration">3. How long have you experienced this discomfort?</label>
+        <select class="form-control" id="painDuration" required>
+          <option value="Less than 24 hours">Less than 24 hours</option>
+          <option value="1–3 days" selected>1–3 days</option>
+          <option value="4–7 days">4–7 days</option>
+          <option value="1–4 weeks">1–4 weeks</option>
+          <option value="More than 1 month">More than 1 month</option>
+        </select>
+      </div>
+
+      <!-- Q4: Type of discomfort -->
+      <div class="form-group">
+        <label class="form-label">4. What type of discomfort do you experience?</label>
+        <div class="pill-group" id="symptomPills">
+          {% for sym in ["Muscle tightness", "Stiffness", "Soreness", "Cramping", "Burning sensation", "Other"] %}
+          <button type="button" class="pill-option {{ 'active' if loop.first else '' }}" data-value="{{ sym }}">{{ sym }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Q5: When does discomfort occur -->
+      <div class="form-group">
+        <label class="form-label">5. When does the discomfort occur?</label>
+        <div class="pill-group" id="activityPills">
+          {% for act in ["While sitting", "While walking", "During exercise", "During physical work", "While resting"] %}
+          <button type="button" class="pill-option {{ 'active' if loop.first else '' }}" data-value="{{ act }}">{{ act }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Q6: Does movement increase discomfort -->
+      <div class="form-group">
+        <label class="form-label" for="movementEffect">6. Does movement increase the discomfort?</label>
+        <select class="form-control" id="movementEffect">
+          <option value="No, movement eases or does not change it">No, movement eases or does not change it</option>
+          <option value="Yes, movement increases discomfort">Yes, movement increases discomfort</option>
+          <option value="Unsure">Unsure</option>
+        </select>
+      </div>
+
+      <!-- Q7: Previous history -->
+      <div class="form-group">
+        <label class="form-label" for="previousHistory">7. Have you experienced a similar issue before?</label>
+        <select class="form-control" id="previousHistory">
+          <option value="No">No</option>
+          <option value="Yes">Yes</option>
+          <option value="Not sure">Not sure</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%; padding:0.85rem; font-size:1rem; margin-top:0.5rem;">
+        Analyze My Muscle Health
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const selectedRegions = new Set();
+
+function switchView(view) {
+  document.getElementById('frontView').style.display = view === 'front' ? 'block' : 'none';
+  document.getElementById('backView').style.display = view === 'back' ? 'block' : 'none';
+  document.getElementById('btnFront').classList.toggle('active', view === 'front');
+  document.getElementById('btnBack').classList.toggle('active', view === 'back');
+}
+
+function syncRegionUI() {
+  const arr = Array.from(selectedRegions);
+  document.querySelectorAll('.body-region').forEach(el => {
+    el.classList.toggle('selected', selectedRegions.has(el.dataset.region));
+  });
+
+  const chipsEl = document.getElementById('selectedChips');
+  const summaryEl = document.getElementById('regionSummaryText');
+  if (arr.length === 0) {
+    chipsEl.innerHTML = '';
+    summaryEl.textContent = 'Click region(s) on the body diagram...';
+    summaryEl.style.color = 'var(--text-muted)';
+  } else {
+    summaryEl.textContent = arr.join(', ');
+    summaryEl.style.color = 'var(--navy)';
+    chipsEl.innerHTML = arr.map(r => `
+      <span class="chip">${escapeHtml(r)} <button type="button" onclick="toggleRegion('${escapeHtml(r)}')">&times;</button></span>
+    `).join('');
+  }
+}
+
+function toggleRegion(region) {
+  if (selectedRegions.has(region)) {
+    selectedRegions.delete(region);
+  } else {
+    selectedRegions.add(region);
+  }
+  syncRegionUI();
+}
+
+document.querySelectorAll('.body-region').forEach(el => {
+  el.addEventListener('click', () => toggleRegion(el.dataset.region));
+});
+
+// Slider display
+const slider = document.getElementById('painIntensity');
+slider.addEventListener('input', () => {
+  document.getElementById('intensityDisplay').textContent = `${slider.value} / 10`;
+});
+
+// Pill selectors
+function setupPills(groupId) {
+  const group = document.getElementById(groupId);
+  group.querySelectorAll('.pill-option').forEach(btn => {
+    btn.addEventListener('click', () => {
+      group.querySelectorAll('.pill-option').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+}
+setupPills('symptomPills');
+setupPills('activityPills');
+
+document.getElementById('assessmentForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errBox = document.getElementById('assessmentError');
+  errBox.style.display = 'none';
+
+  if (selectedRegions.size === 0) {
+    errBox.textContent = 'Please click at least one affected body region on the diagram.';
+    errBox.style.display = 'block';
+    return;
+  }
+
+  const symptomType = document.querySelector('#symptomPills .pill-option.active').dataset.value;
+  const activityContext = document.querySelector('#activityPills .pill-option.active').dataset.value;
+
+  const payload = {
+    affected_areas: Array.from(selectedRegions),
+    pain_intensity: parseInt(slider.value, 10),
+    pain_duration: document.getElementById('painDuration').value,
+    symptom_type: symptomType,
+    activity_context: activityContext,
+    movement_effect: document.getElementById('movementEffect').value,
+    previous_history: document.getElementById('previousHistory').value
+  };
+
+  const res = await fetch('/api/assessment/analyze', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    errBox.textContent = data.error || 'Could not analyze assessment.';
+    errBox.style.display = 'block';
+    return;
+  }
+
+  showToast('Assessment complete! Loading results...', 'success');
+  setTimeout(() => { window.location.href = '/results'; }, 350);
+});
+</script>
+{% endblock %}

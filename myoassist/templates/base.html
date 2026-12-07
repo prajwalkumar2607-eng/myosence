@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}MyoAssist – Muscle Health & Therapy Assistant{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="{{ url_for('home_page') }}" class="brand">
+        <span class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21s-7-4.35-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.65-9.5 9-9.5 9z"/>
+            <path d="M7 12h2.5l1.5-3 2 6 1.5-3H17"/>
+          </svg>
+        </span>
+        <span class="brand-name">MyoAssist</span>
+      </a>
+
+      <ul class="nav-links" id="navLinks">
+        <li><a href="{{ url_for('home_page') }}" class="{{ 'active' if active_page == 'home' else '' }}">Home</a></li>
+        <li><a href="{{ url_for('about_page') }}" class="{{ 'active' if active_page == 'about' else '' }}">About</a></li>
+        <li><a href="{{ url_for('assessment_page') }}" class="{{ 'active' if active_page == 'assessment' else '' }}">Muscle Assessment</a></li>
+        <li><a href="{{ url_for('exercises_page') }}" class="{{ 'active' if active_page == 'exercises' else '' }}">Stretching Exercises</a></li>
+        <li><a href="{{ url_for('chatbot_page') }}" class="{{ 'active' if active_page == 'chatbot' else '' }}">AI Chatbot</a></li>
+        <li><a href="{{ url_for('progress_page') }}" class="{{ 'active' if active_page == 'progress' else '' }}">My Progress</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        {% if user %}
+          <a href="{{ url_for('progress_page') }}" class="user-pill">
+            <span class="user-avatar">{{ user.name[0]|upper }}</span>
+            <span>{{ user.name.split()[0] }}</span>
+          </a>
+          <button onclick="logoutUser()" class="btn btn-outline btn-sm">Logout</button>
+        {% else %}
+          <a href="{{ url_for('login_page') }}" class="btn btn-ghost btn-sm">Login</a>
+          <a href="{{ url_for('register_page') }}" class="btn btn-primary btn-sm">Register</a>
+        {% endif %}
+        <button class="mobile-menu-btn" onclick="document.getElementById('navLinks').classList.toggle('open')" aria-label="Toggle Menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <strong>MyoAssist</strong> — Educational Muscle Health, Assessment &amp; Stretching Assistant.
+      </div>
+      <div>
+        Educational tool only; not a substitute for professional medical diagnosis or treatment.
+      </div>
+    </div>
+  </footer>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

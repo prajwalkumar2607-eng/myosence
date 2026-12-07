@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}About – MyoAssist{% endblock %}
+
+{% block content %}
+<div class="section-header">
+  <span class="badge badge-blue" style="margin-bottom:0.5rem;">About MyoAssist</span>
+  <h1>Bridging Everyday Muscle Discomfort &amp; Safe Self-Care Education</h1>
+  <p>Designed to help students, desk workers, and active individuals understand muscle health responsibly.</p>
+</div>
+
+<div class="grid-2" style="margin-bottom: 1.5rem;">
+  <div class="card">
+    <h3 style="margin-bottom:0.65rem;">The Problem Being Addressed</h3>
+    <p style="color:var(--text-muted); font-size:0.94rem;">
+      Everyday muscle stiffness, neck tension, and lower-back fatigue are increasingly common due to prolonged sitting,
+      screen use, and unaccustomed physical activity. Many people search online and immediately try random stretches
+      without checking whether their symptoms are safe for self-directed movement.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:0.65rem;">Why Muscle Health Matters</h3>
+    <p style="color:var(--text-muted); font-size:0.94rem;">
+      Healthy muscles support posture, joint stability, balance, and daily energy. Understanding the difference between
+      mild postural tightness, normal exercise soreness (DOMS), and warning signs that require medical care empowers
+      people to take safer, more consistent care of their bodies.
+    </p>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom: 1.5rem;">
+  <h3 style="margin-bottom:0.85rem;">How the Three Modules Work Together</h3>
+  <div class="grid-3">
+    <div style="padding:1rem; border-radius:12px; background:var(--bg-soft-blue);">
+      <h4 style="margin-bottom:0.4rem;">1. Assessment &amp; Screening</h4>
+      <p style="font-size:0.88rem; color:var(--text-muted);">
+        Captures the exact anatomical region(s), intensity, duration, and triggers, then runs a transparent rule-based safety check.
+      </p>
+    </div>
+    <div style="padding:1rem; border-radius:12px; background:var(--bg-soft-teal);">
+      <h4 style="margin-bottom:0.4rem;">2. Stretching Library</h4>
+      <p style="font-size:0.88rem; color:var(--text-muted);">
+        Filters educational mobility exercises to your assessed region—and blocks recommendations when red flags are present.
+      </p>
+    </div>
+    <div style="padding:1rem; border-radius:12px; background:var(--bg-soft-amber);">
+      <h4 style="margin-bottom:0.4rem;">3. AI Chatbot &amp; Progress</h4>
+      <p style="font-size:0.88rem; color:var(--text-muted);">
+        Uses your latest assessment context to explain anatomy, precautions, and recovery habits while tracking your self-reported trends.
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="alert alert-info">
+  <strong>Educational Scope:</strong> MyoAssist is an engineering healthcare education platform. It does not diagnose medical conditions,
+  prescribe medications, or replace evaluation by a licensed physician or physiotherapist.
+</div>
+{% endblock %}

@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+{% block title %}Stretching Exercises – MyoAssist{% endblock %}
+
+{% block content %}
+<div class="section-header" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem;">
+  <div>
+    <span class="badge badge-teal" style="margin-bottom:0.45rem;">Module 2 · Educational Mobility</span>
+    <h1>Stretching Exercise Library</h1>
+    <p>Explore safe, guided stretches by muscle group or view exercises matched to your assessment.</p>
+  </div>
+  <div style="display:flex; gap:0.65rem;">
+    <button class="btn btn-primary btn-sm" onclick="loadRecommendedMode()">Matched to My Assessment</button>
+    <button class="btn btn-outline btn-sm" onclick="loadAllMode()">Show All Exercises</button>
+  </div>
+</div>
+
+<div id="safetyBanner" style="display:none; margin-bottom:1.25rem;"></div>
+
+<div class="card" style="margin-bottom:1.5rem; padding:1rem 1.25rem;">
+  <div class="filter-bar" style="margin-bottom:0.85rem;">
+    <input type="text" id="searchInput" class="form-control" style="max-width:340px;" placeholder="Search exercises (e.g., neck, shoulder, calf)..." />
+    <span id="exerciseCount" style="font-size:0.85rem; color:var(--text-muted); font-weight:600;"></span>
+  </div>
+  <div class="pill-group" id="categoryPills">
+    <button type="button" class="pill-option active" data-group="All">All</button>
+    {% for grp in ["Neck", "Shoulders", "Upper back", "Lower back", "Chest", "Arms", "Elbows", "Wrists", "Abdomen", "Hips", "Thighs", "Knees", "Calves", "Ankles"] %}
+    <button type="button" class="pill-option" data-group="{{ grp }}">{{ grp }}</button>
+    {% endfor %}
+  </div>
+</div>
+
+<div id="exercisesGrid" class="grid-3"></div>
+
+<!-- Exercise Detail & Timer Modal -->
+<div id="exerciseModal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:start; gap:1rem; margin-bottom:0.75rem;">
+      <div>
+        <span id="modalGroup" class="badge badge-blue" style="margin-bottom:0.35rem;"></span>
+        <h2 id="modalTitle"></h2>
+      </div>
+      <button onclick="closeModal()" class="btn btn-ghost btn-sm" style="font-size:1.2rem;">&times;</button>
+    </div>
+
+    <p id="modalDesc" style="color:var(--text-muted); font-size:0.92rem; margin-bottom:1rem;"></p>
+
+    <div class="timer-box">
+      <div>
+        <div style="font-size:0.78rem; font-weight:600; color:var(--text-muted);">GUIDED TIMER</div>
+        <div id="timerDisplay" class="timer-display">00:30</div>
+        <div id="modalReps" style="font-size:0.82rem; color:var(--blue-dark); font-weight:600;"></div>
+      </div>
+      <div style="display:flex; gap:0.5rem;">
+        <button id="timerStartBtn" class="btn btn-primary btn-sm" onclick="toggleTimer()">Start Exercise</button>
+        <button class="btn btn-outline btn-sm" onclick="resetTimer()">Reset</button>
+      </div>
+    </div>
+
+    <h4 style="margin-bottom:0.5rem;">Step-by-Step Instructions</h4>
+    <ol id="modalSteps" style="padding-left:1.25rem; color:var(--text-muted); font-size:0.9rem; display:flex; flex-direction:column; gap:0.4rem; margin-bottom:1rem;"></ol>
+
+    <div class="alert alert-warning" style="margin-bottom:1rem;">
+      <strong>Important Precautions:</strong> <span id="modalPrecautions"></span>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem; border-top:1px solid var(--border); padding-top:1rem;">
+      <a id="modalVideoLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+        Watch Video Demonstration &nearr;
+      </a>
+      <div style="display:flex; gap:0.6rem;">
+        <button id="modalSaveBtn" class="btn btn-outline btn-sm" onclick="toggleSaveFromModal()">Save to My Exercises</button>
+        <button id="modalCompleteBtn" class="btn btn-teal btn-sm" onclick="markCompleted()">Mark as Completed</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const IS_LOGGED_IN = {{ 'true' if user else 'false' }};
+let allExercises = [];
+let currentGroup = 'All';
+let activeExercise = null;
+let timerInterval = null;
+let remainingSeconds = 30;
+let timerRunning = false;
+
+function getExerciseIllustration(group) {
+  return `
+    <svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="32" cy="14" r="6"/>
+      <path d="M20 28 Q32 22 44 28"/>
+      <path d="M32 24 L32 42"/>
+      <path d="M22 40 L32 42 L42 40"/>
+      <path d="M26 56 L32 42 L38 56"/>
+    </svg>`;
+}
+
+function renderExercises(list) {
+  const grid = document.getElementById('exercisesGrid');
+  document.getElementById('exerciseCount').textContent = `${list.length} exercise${list.length === 1 ? '' : 's'} shown`;
+
+  if (!list.length) {
+    grid.innerHTML = `<div class="card" style="grid-column:1/-1; text-align:center; padding:2rem; color:var(--text-muted);">No exercises match your current filter.</div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(ex => `
+    <div class="card card-hover exercise-card">
+      <div>
+        <div class="exercise-thumb" style="margin-bottom:0.9rem;">
+          ${getExerciseIllustration(ex.muscle_group)}
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.4rem;">
+          <span class="badge badge-blue">${escapeHtml(ex.muscle_group)}</span>
+          <span style="font-size:0.8rem; color:var(--text-muted); font-weight:600;">${ex.duration}s · ${escapeHtml(ex.repetitions)}</span>
+        </div>
+        <h3 style="font-size:1.05rem; margin-bottom:0.4rem;">${escapeHtml(ex.exercise_name)}</h3>
+        <p style="font-size:0.86rem; color:var(--text-muted);">${escapeHtml(ex.description)}</p>
+      </div>
+      <div style="display:flex; gap:0.5rem; padding-top:0.5rem; border-top:1px solid var(--border);">
+        <button class="btn btn-primary btn-sm" style="flex:1;" onclick="openExerciseModal(${ex.exercise_id})">Start Exercise</button>
+        <button class="btn btn-outline btn-sm" onclick="toggleSave(${ex.exercise_id}, this)">${ex.is_saved ? 'Saved' : 'Save'}</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function loadAllMode() {
+  document.getElementById('safetyBanner').style.display = 'none';
+  const search = document.getElementById('searchInput').value.trim();
+  const params = new URLSearchParams();
+  if (currentGroup !== 'All') params.set('muscle_group', currentGroup);
+  if (search) params.set('search', search);
+
+  const res = await fetch(`/api/exercises?${params.toString()}`);
+  const data = await res.json();
+  allExercises = data.exercises || [];
+  renderExercises(allExercises);
+}
+
+async function loadRecommendedMode() {
+  const banner = document.getElementById('safetyBanner');
+  const res = await fetch('/api/exercises/recommend');
+  const data = await res.json();
+
+  if (!data.has_assessment) {
+    banner.className = 'alert alert-info';
+    banner.innerHTML = `${escapeHtml(data.message)} <a href="/assessment" style="font-weight:700; text-decoration:underline; margin-left:0.5rem;">Take Assessment</a>`;
+    banner.style.display = 'block';
+    loadAllMode();
+    return;
+  }
+
+  if (!data.safe_to_stretch) {
+    banner.className = 'alert alert-danger';
+    banner.innerHTML = `<strong>Safety Screening Alert:</strong> ${escapeHtml(data.message)}`;
+    banner.style.display = 'block';
+    allExercises = [];
+    renderExercises([]);
+    return;
+  }
+
+  banner.className = 'alert alert-success';
+  banner.innerHTML = `<strong>Personalized Match:</strong> ${escapeHtml(data.message)}`;
+  banner.style.display = 'block';
+  allExercises = data.recommendations || [];
+  renderExercises(allExercises);
+}
+
+function openExerciseModal(id) {
+  activeExercise = allExercises.find(e => e.exercise_id === id);
+  if (!activeExercise) return;
+
+  document.getElementById('modalGroup').textContent = activeExercise.muscle_group;
+  document.getElementById('modalTitle').textContent = activeExercise.exercise_name;
+  document.getElementById('modalDesc').textContent = activeExercise.description;
+  document.getElementById('modalReps').textContent = activeExercise.repetitions;
+  document.getElementById('modalPrecautions').textContent = activeExercise.precautions;
+  document.getElementById('modalVideoLink').href = activeExercise.video_url;
+  document.getElementById('modalSaveBtn').textContent = activeExercise.is_saved ? 'Saved in Library' : 'Save to My Exercises';
+  document.getElementById('modalSteps').innerHTML = (activeExercise.instructions || [])
+    .map(step => `<li>${escapeHtml(step)}</li>`).join('');
+
+  resetTimer();
+  document.getElementById('exerciseModal').classList.add('open');
+}
+
+function closeModal() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  document.getElementById('exerciseModal').classList.remove('open');
+}
+
+function formatTime(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  remainingSeconds = activeExercise ? activeExercise.duration : 30;
+  document.getElementById('timerDisplay').textContent = formatTime(remainingSeconds);
+  document.getElementById('timerStartBtn').textContent = 'Start Exercise';
+}
+
+function toggleTimer() {
+  const btn = document.getElementById('timerStartBtn');
+  if (timerRunning) {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    btn.textContent = 'Resume';
+    return;
+  }
+  timerRunning = true;
+  btn.textContent = 'Pause';
+  timerInterval = setInterval(() => {
+    remainingSeconds--;
+    document.getElementById('timerDisplay').textContent = formatTime(Math.max(0, remainingSeconds));
+    if (remainingSeconds <= 0) {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      btn.textContent = 'Completed!';
+      showToast('Timer finished! Great job staying gentle.', 'success');
+    }
+  }, 1000);
+}
+
+async function toggleSave(exerciseId, btnEl) {
+  if (!IS_LOGGED_IN) {
+    showToast('Please log in to save exercises to your profile.', 'error');
+    return;
+  }
+  const ex = allExercises.find(e => e.exercise_id === exerciseId);
+  const currentlySaved = ex && ex.is_saved;
+  const res = currentlySaved
+    ? await fetch(`/api/exercises/save/${exerciseId}`, { method: 'DELETE' })
+    : await fetch('/api/exercises/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ exercise_id: exerciseId })
+      });
+  if (res.ok) {
+    if (ex) ex.is_saved = !currentlySaved;
+    if (btnEl) btnEl.textContent = !currentlySaved ? 'Saved' : 'Save';
+    showToast(!currentlySaved ? 'Saved to My Exercises' : 'Removed from saved list', 'success');
+  }
+}
+
+async function toggleSaveFromModal() {
+  if (!activeExercise) return;
+  await toggleSave(activeExercise.exercise_id, null);
+  document.getElementById('modalSaveBtn').textContent = activeExercise.is_saved ? 'Saved in Library' : 'Save to My Exercises';
+  renderExercises(allExercises);
+}
+
+async function markCompleted() {
+  if (!activeExercise) return;
+  if (!IS_LOGGED_IN) {
+    showToast('Please log in to record completed exercises.', 'error');
+    return;
+  }
+  const res = await fetch('/api/exercises/complete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ exercise_id: activeExercise.exercise_id })
+  });
+  if (res.ok) {
+    showToast(`Marked "${activeExercise.exercise_name}" as completed!`, 'success');
+    closeModal();
+  }
+}
+
+document.querySelectorAll('#categoryPills .pill-option').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#categoryPills .pill-option').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentGroup = btn.dataset.group;
+    loadAllMode();
+  });
+});
+
+document.getElementById('searchInput').addEventListener('input', () => {
+  loadAllMode();
+});
+
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('recommended') === '1') {
+  loadRecommendedMode();
+} else {
+  loadAllMode();
+}
+</script>
+{% endblock %}

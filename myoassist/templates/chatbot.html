@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}AI Muscle Therapy Chatbot – MyoAssist{% endblock %}
+
+{% block content %}
+<div class="section-header">
+  <span class="badge badge-blue" style="margin-bottom:0.45rem;">Module 3 · Virtual Educational Assistant</span>
+  <h1>AI Muscle Therapy Chatbot</h1>
+  <p>Ask about muscle anatomy, stiffness, stretching precautions, or your latest assessment observations.</p>
+</div>
+
+<div class="chat-layout">
+  <!-- Left: Suggested Questions -->
+  <div class="card">
+    <h4 style="margin-bottom:0.75rem;">Suggested Questions</h4>
+    {% for q in [
+      "Why do my muscles feel tight?",
+      "What causes shoulder discomfort?",
+      "What are the major muscle groups?",
+      "How can I improve my flexibility?",
+      "What is the difference between muscle strain and muscle soreness?",
+      "What are some basic stretching exercises?",
+      "Why do muscles feel stiff after sitting for a long time?",
+      "How can I maintain healthy muscles?"
+    ] %}
+    <button type="button" class="suggested-btn" onclick="askSuggested(this.textContent)">{{ q }}</button>
+    {% endfor %}
+  </div>
+
+  <!-- Center: Chat Window -->
+  <div class="card chat-window">
+    <div class="chat-header">
+      <div style="display:flex; align-items:center; gap:0.65rem;">
+        <div class="brand-icon" style="width:34px; height:34px;">AI</div>
+        <div>
+          <div style="font-weight:700; font-size:0.95rem;">MyoAssist Educational Assistant</div>
+          <div style="font-size:0.75rem; color:var(--teal); font-weight:600;">Educational guidance · Not a doctor</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="clearChat()">Clear Conversation</button>
+    </div>
+
+    <div id="chatMessages" class="chat-messages">
+      <div class="msg-row bot">
+        <div class="msg-bubble">
+          Hello! I am the <strong>MyoAssist</strong> educational muscle-health assistant. Ask me about muscle tightness,
+          stretching safety, anatomy, or your latest assessment results.
+        </div>
+      </div>
+    </div>
+
+    <form id="chatForm" class="chat-input-bar">
+      <input type="text" id="chatInput" class="form-control" placeholder="Type your muscle-health question..." autocomplete="off" />
+      <button type="submit" class="btn btn-primary">Send</button>
+    </form>
+  </div>
+
+  <!-- Right: Assessment Context Card -->
+  <div class="card">
+    <h4 style="margin-bottom:0.5rem;">Assessment Context</h4>
+    <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.85rem;">
+      When enabled, the chatbot uses your latest assessment to tailor educational explanations.
+    </p>
+    <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; font-weight:600; margin-bottom:1rem; cursor:pointer;">
+      <input type="checkbox" id="useContextToggle" checked />
+      Share latest assessment context
+    </label>
+    <div id="contextBox" style="background:var(--bg-page); border:1px solid var(--border); border-radius:12px; padding:0.9rem; font-size:0.84rem; color:var(--text-muted);">
+      Loading assessment context...
+    </div>
+    <div class="alert alert-warning" style="margin-top:1rem; font-size:0.8rem; margin-bottom:0;">
+      For chest pain, sudden weakness, numbness, or major injury, seek urgent medical care instead of using self-care stretches.
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const IS_LOGGED_IN = {{ 'true' if user else 'false' }};
+const messagesEl = document.getElementById('chatMessages');
+
+function appendMessage(role, text, isMarkdown = false) {
+  const row = document.createElement('div');
+  row.className = `msg-row ${role}`;
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  bubble.innerHTML = isMarkdown ? formatSimpleMarkdown(text) : escapeHtml(text);
+  row.appendChild(bubble);
+  messagesEl.appendChild(row);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return row;
+}
+
+async function loadContextCard() {
+  const box = document.getElementById('contextBox');
+  const res = await fetch('/api/assessment/latest');
+  const data = await res.json();
+  const r = data.result;
+  if (!r) {
+    box.innerHTML = 'No recent assessment found. <a href="/assessment" style="color:var(--blue-dark); font-weight:600;">Start one</a> to personalize answers.';
+    return;
+  }
+  box.innerHTML = `
+    <div><strong>Region(s):</strong> ${escapeHtml(r.affected_areas.join(', '))}</div>
+    <div><strong>Intensity:</strong> ${escapeHtml(r.pain_intensity)}/10</div>
+    <div><strong>Symptom:</strong> ${escapeHtml(r.symptom_type)}</div>
+    <div><strong>Safe to stretch:</strong> ${r.safe_to_stretch ? 'Yes (gentle)' : 'Paused (caution)'}</div>
+  `;
+}
+
+async function loadChatHistory() {
+  if (!IS_LOGGED_IN) return;
+  const res = await fetch('/api/chat/history');
+  if (!res.ok) return;
+  const data = await res.json();
+  (data.history || []).forEach(item => {
+    appendMessage('user', item.message, false);
+    appendMessage('bot', item.response, true);
+  });
+}
+
+async function sendMessage(text) {
+  if (!text.trim()) return;
+  appendMessage('user', text, false);
+
+  const typingRow = appendMessage('bot', 'Thinking...', false);
+  const includeContext = document.getElementById('useContextToggle').checked;
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text, include_context: includeContext })
+    });
+    const data = await res.json();
+    typingRow.remove();
+    if (!res.ok) {
+      appendMessage('bot', data.error || 'Sorry, something went wrong.', false);
+      return;
+    }
+    appendMessage('bot', data.response, true);
+  } catch (err) {
+    typingRow.remove();
+    appendMessage('bot', 'Network error while contacting the assistant.', false);
+  }
+}
+
+document.getElementById('chatForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const input = document.getElementById('chatInput');
+  const text = input.value;
+  input.value = '';
+  sendMessage(text);
+});
+
+function askSuggested(text) {
+  sendMessage(text);
+}
+
+async function clearChat() {
+  if (IS_LOGGED_IN) {
+    await fetch('/api/chat/history', { method: 'DELETE' });
+  }
+  messagesEl.innerHTML = `
+    <div class="msg-row bot">
+      <div class="msg-bubble">Conversation cleared. How can I help with your muscle-health questions?</div>
+    </div>`;
+  showToast('Conversation cleared', 'info');
+}
+
+loadContextCard();
+loadChatHistory();
+</script>
+{% endblock %}

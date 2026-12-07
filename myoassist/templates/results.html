@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Assessment Results – MyoAssist{% endblock %}
+
+{% block content %}
+<div class="section-header" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem;">
+  <div>
+    <span class="badge badge-teal" style="margin-bottom:0.45rem;">Module 1 · Assessment Output</span>
+    <h1>Your Muscle Health Assessment</h1>
+  </div>
+  <div style="display:flex; gap:0.65rem;">
+    <a href="{{ url_for('assessment_page') }}" class="btn btn-outline btn-sm">New Assessment</a>
+    <a href="{{ url_for('chatbot_page') }}" class="btn btn-primary btn-sm">Ask AI About Results</a>
+  </div>
+</div>
+
+<div id="resultsContainer">
+  <div class="card">Loading your latest assessment...</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadResults() {
+  const container = document.getElementById('resultsContainer');
+  const res = await fetch('/api/assessment/latest');
+  const data = await res.json();
+  const r = data.result;
+
+  if (!r) {
+    container.innerHTML = `
+      <div class="card" style="text-align:center; padding:2.5rem;">
+        <h3 style="margin-bottom:0.5rem;">No Assessment Found Yet</h3>
+        <p style="color:var(--text-muted); margin-bottom:1.25rem;">
+          Select an affected body area and complete the short questionnaire to view your personalized observations.
+        </p>
+        <a href="/assessment" class="btn btn-primary">Start Muscle Assessment</a>
+      </div>`;
+    return;
+  }
+
+  const badgeClass = r.caution_level === 'high' ? 'badge-red' : (r.caution_level === 'moderate' ? 'badge-amber' : 'badge-teal');
+  const cautionLabel = r.caution_level === 'high' ? 'High Caution · Stretching Paused' : (r.caution_level === 'moderate' ? 'Moderate Caution' : 'Low Caution · Gentle Mobility OK');
+
+  container.innerHTML = `
+    <div class="grid-3" style="margin-bottom:1.5rem;">
+      <div class="kpi-card kpi-blue">
+        <div style="font-size:0.82rem; color:var(--text-muted); font-weight:600;">Selected Region(s)</div>
+        <div style="font-size:1.25rem; font-weight:700; margin-top:0.3rem;">${escapeHtml(r.affected_areas.join(', '))}</div>
+      </div>
+      <div class="kpi-card kpi-coral">
+        <div style="font-size:0.82rem; color:var(--text-muted); font-weight:600;">Reported Intensity</div>
+        <div class="kpi-value">${escapeHtml(r.pain_intensity)} / 10 <span style="font-size:0.95rem; font-weight:600;">(${escapeHtml(r.severity_label)})</span></div>
+      </div>
+      <div class="kpi-card kpi-teal">
+        <div style="font-size:0.82rem; color:var(--text-muted); font-weight:600;">Reported Symptom &amp; Context</div>
+        <div style="font-size:1.05rem; font-weight:700; margin-top:0.3rem;">${escapeHtml(r.symptom_type)} · ${escapeHtml(r.activity_context)}</div>
+      </div>
+    </div>
+
+    ${r.red_flags && r.red_flags.length ? `
+      <div class="alert alert-danger" style="margin-bottom:1.5rem;">
+        <strong>Important Safety Screening Alert:</strong>
+        <ul style="padding-left:1.25rem; margin-top:0.4rem;">
+          ${r.red_flags.map(f => `<li>${escapeHtml(f)}</li>`).join('')}
+        </ul>
+      </div>` : ''}
+
+    <div class="grid-2" style="margin-bottom:1.5rem;">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem;">
+          <h3>Observations</h3>
+          <span class="badge ${badgeClass}">${cautionLabel}</span>
+        </div>
+        <ul style="padding-left:1.2rem; display:flex; flex-direction:column; gap:0.55rem; color:var(--text-muted); font-size:0.93rem;">
+          ${r.observations.map(o => `<li>${escapeHtml(o)}</li>`).join('')}
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:0.85rem;">Possible Contributing Factors</h3>
+        <p style="font-size:0.82rem; color:var(--text-light); margin-bottom:0.65rem;">
+          Marked as educational possibilities only—not a confirmed medical diagnosis.
+        </p>
+        <ul style="padding-left:1.2rem; display:flex; flex-direction:column; gap:0.55rem; color:var(--text-muted); font-size:0.93rem;">
+          ${r.possible_factors.map(f => `<li>${escapeHtml(f)}</li>`).join('')}
+        </ul>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:1.5rem;">
+      <div class="card">
+        <h3 style="margin-bottom:0.85rem;">General Safety Guidance</h3>
+        <ul style="padding-left:1.2rem; display:flex; flex-direction:column; gap:0.55rem; color:var(--text-muted); font-size:0.93rem;">
+          ${r.safety_guidance.map(g => `<li>${escapeHtml(g)}</li>`).join('')}
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:0.85rem;">Professional Evaluation Guidance</h3>
+        <p style="color:var(--text-muted); font-size:0.94rem; margin-bottom:1rem;">
+          ${escapeHtml(r.professional_advice)}
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:0.75rem;">
+          ${r.safe_to_stretch
+            ? `<a href="/exercises?recommended=1" class="btn btn-teal">View Recommended Exercises &rarr;</a>`
+            : `<span class="badge badge-red">Self-directed stretching not recommended right now</span>`
+          }
+          <a href="/chatbot" class="btn btn-outline">Discuss in AI Chatbot</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="alert alert-info">
+      <strong>Transparency Note:</strong> ${escapeHtml(r.engine_note)}
+    </div>
+  `;
+}
+
+loadResults();
+</script>
+{% endblock %}

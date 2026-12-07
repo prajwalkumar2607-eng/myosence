@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}MyoAssist – Understand Your Muscles. Care for Your Body.{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <div class="hero-tag">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      AI-Assisted Muscle Health Platform
+    </div>
+    <h1>Understand Your Muscles. Care for Your Body.</h1>
+    <p>
+      MyoAssist combines an interactive anatomical muscle assessment, safety-screened stretching education,
+      and an educational AI muscle-health assistant in one connected healthcare dashboard.
+    </p>
+    <div class="hero-buttons">
+      <a href="{{ url_for('assessment_page') }}" class="btn btn-primary">Start Muscle Assessment</a>
+      <a href="{{ url_for('exercises_page') }}" class="btn btn-teal">Explore Exercises</a>
+      <a href="{{ url_for('chatbot_page') }}" class="btn btn-outline">Chat with AI</a>
+    </div>
+  </div>
+
+  <div class="hero-visual">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <span style="font-weight:700; font-size:0.95rem;">Connected Care Workflow</span>
+      <span class="badge badge-teal">3 Integrated Modules</span>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:0.85rem;">
+      <div style="display:flex; align-items:center; gap:0.85rem; padding:0.75rem; border-radius:12px; background:var(--bg-soft-blue);">
+        <div style="width:36px;height:36px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--blue-dark);font-weight:700;">1</div>
+        <div>
+          <div style="font-weight:600; font-size:0.9rem;">Interactive Body Diagram</div>
+          <div style="font-size:0.8rem; color:var(--text-muted);">Pinpoint front &amp; back muscle regions + symptom screening</div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:0.85rem; padding:0.75rem; border-radius:12px; background:var(--bg-soft-teal);">
+        <div style="width:36px;height:36px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--teal);font-weight:700;">2</div>
+        <div>
+          <div style="font-weight:600; font-size:0.9rem;">Safety-Screened Stretching</div>
+          <div style="font-size:0.8rem; color:var(--text-muted);">Guided timers, precautions &amp; region-matched mobility</div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:0.85rem; padding:0.75rem; border-radius:12px; background:var(--bg-soft-coral);">
+        <div style="width:36px;height:36px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--coral);font-weight:700;">3</div>
+        <div>
+          <div style="font-weight:600; font-size:0.9rem;">Context-Aware AI Assistant</div>
+          <div style="font-size:0.8rem; color:var(--text-muted);">Answers tailored to your assessment &amp; tracks progress</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="margin-bottom: 2.5rem;">
+  <div class="section-header">
+    <h2>Core Platform Modules</h2>
+    <p>Every module shares context seamlessly so your assessment informs your exercises and chatbot guidance.</p>
+  </div>
+  <div class="grid-3">
+    <div class="card card-hover">
+      <span class="badge badge-blue" style="margin-bottom:0.75rem;">Module 1</span>
+      <h3 style="margin-bottom:0.5rem;">Muscle Pain Assessment</h3>
+      <p style="color:var(--text-muted); font-size:0.92rem; margin-bottom:1rem;">
+        Click front or back anatomical regions, describe your discomfort, and receive transparent rule-based observations and safety screening.
+      </p>
+      <a href="{{ url_for('assessment_page') }}" class="btn btn-outline btn-sm">Open Assessment &rarr;</a>
+    </div>
+
+    <div class="card card-hover">
+      <span class="badge badge-teal" style="margin-bottom:0.75rem;">Module 2</span>
+      <h3 style="margin-bottom:0.5rem;">Personalized Stretching</h3>
+      <p style="color:var(--text-muted); font-size:0.92rem; margin-bottom:1rem;">
+        Explore region-specific mobility guides with step-by-step instructions, built-in countdown timers, and clear precautions.
+      </p>
+      <a href="{{ url_for('exercises_page') }}" class="btn btn-outline btn-sm">Browse Exercises &rarr;</a>
+    </div>
+
+    <div class="card card-hover">
+      <span class="badge badge-amber" style="margin-bottom:0.75rem;">Module 3</span>
+      <h3 style="margin-bottom:0.5rem;">AI Therapy Assistant</h3>
+      <p style="color:var(--text-muted); font-size:0.92rem; margin-bottom:1rem;">
+        Ask questions about muscle anatomy, stiffness, recovery habits, or your latest assessment results with built-in safety protocols.
+      </p>
+      <a href="{{ url_for('chatbot_page') }}" class="btn btn-outline btn-sm">Open AI Chatbot &rarr;</a>
+    </div>
+  </div>
+</section>
+
+<section class="grid-2" style="margin-bottom: 2.5rem;">
+  <div class="card">
+    <h3 style="margin-bottom:0.85rem;">How It Works</h3>
+    <ol style="padding-left:1.25rem; color:var(--text-muted); display:flex; flex-direction:column; gap:0.55rem; font-size:0.93rem;">
+      <li><strong>Select Body Regions:</strong> Use the interactive front/back diagram to highlight one or more areas.</li>
+      <li><strong>Complete Screening:</strong> Share intensity (1–10), duration, symptom type, and activity triggers.</li>
+      <li><strong>Review Observations:</strong> Get clear educational observations and safety screening results.</li>
+      <li><strong>Stretch Safely &amp; Track:</strong> Follow matched exercises with timers and log daily discomfort trends.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:0.85rem;">Key Benefits</h3>
+    <ul style="padding-left:1.25rem; color:var(--text-muted); display:flex; flex-direction:column; gap:0.55rem; font-size:0.93rem;">
+      <li><strong>Safety First:</strong> Automatically flags severe pain or warning signs instead of pushing stretches.</li>
+      <li><strong>No Guesswork:</strong> Transparent rule-based observations—never pretends to be a medical diagnosis.</li>
+      <li><strong>Personal Progress:</strong> Logged-in users can save exercises, record completions, and chart discomfort over time.</li>
+      <li><strong>Always Accessible:</strong> Works both with an external AI API key or the built-in structured knowledge base.</li>
+    </ul>
+  </div>
+</section>
+{% endblock %}
